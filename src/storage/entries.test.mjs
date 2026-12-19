@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { loadEntries, saveEntries } from './entries.ts';
+
+const storageKey = 'shiftlog:entries:v1';
+const entry = {
+  id: 'shift-1',
+  date: '2026-12-19',
+  startTime: '09:00',
+  endTime: '17:30',
+  breakMinutes: 30,
+  note: 'Stocktake',
+  workedMinutes: 480,
+  status: 'Submitted',
+  createdAt: '2026-12-19T12:00:00.000Z',
+};
+
+function memoryStorage() {
+  const values = new Map();
+  return {
+    async getItem(key) {
+      return values.get(key) ?? null;
+    },
+    async setItem(key, value) {
+      values.set(key, value);
+    },
+  };
+}
+
+test('a missing key loads as empty history', async () => {
+  assert.deepEqual(await loadEntries(memoryStorage()), []);
+});
+
+test('saves the complete array under the versioned key and loads it again', async () => {
+  const storage = memoryStorage();
+  await storage.setItem(storageKey, JSON.stringify([entry]));
+  const next = [{ ...entry, id: 'shift-2', note: undefined }, ...await loadEntries(storage)];
+  await saveEntries(storage, next);
+  assert.equal(await storage.getItem(storageKey), JSON.stringify(next));
+  const [newEntry, previousEntry] = await loadEntries(storage);
+  assert.equal(newEntry.id, 'shift-2');
+  assert.equal(newEntry.note, undefined);
+  assert.deepEqual(previousEntry, entry);
+});
+
+for (const [name, data] of [
+  ['malformed JSON', '['],
+  ['a non-array payload', '{}'],
+  ['an incomplete entry', '[{"id":"shift-1"}]'],
+  ['an inconsistent worked duration', JSON.stringify([{ ...entry, workedMinutes: 400 }])],
+  ['duplicate IDs', JSON.stringify([entry, entry])],
+]) {
+  test(`rejects ${name} without replacing stored data`, async () => {
+    const storage = memoryStorage();
+    await storage.setItem(storageKey, data);
+    await assert.rejects(loadEntries(storage), { name: 'InvalidEntriesError' });
+    assert.equal(await storage.getItem(storageKey), data);
+  });
+}
+
+test('propagates a read failure so the screen can offer retry', async () => {
+  const failure = new Error('read failed');
+  const storage = { async getItem() { throw failure; } };
+  await assert.rejects(loadEntries(storage), failure);
+});
+
+test('propagates a write failure so the screen can preserve the draft', async () => {
+  const failure = new Error('write failed');
+  const storage = { async setItem() { throw failure; } };
+  await assert.rejects(saveEntries(storage, [entry]), failure);
+});
