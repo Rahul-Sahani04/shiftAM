@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { currentWeek, displayDate, formatMinutes, summarizeWeek, type TimesheetEntry } from '../domain/timesheet';
-import { colors, common } from '../theme';
+import { createThemedStyles, useTheme } from '../theme';
+import { TimeIcon } from './TimeIcon';
 
 export function WeekSummary({ entries }: { entries: TimesheetEntry[] | null }) {
+  const { colors, common, scheme } = useTheme();
+  const styles = overviewStyles[scheme];
   const [week, setWeek] = useState(() => currentWeek(new Date()));
+  const { width, fontScale } = useWindowDimensions();
+  const stackMetrics = width < 360 || fontScale > 1.25;
 
   useEffect(() => {
     function refreshWeek() {
@@ -26,24 +31,34 @@ export function WeekSummary({ entries }: { entries: TimesheetEntry[] | null }) {
   const summary = entries ? summarizeWeek(entries, week) : null;
 
   return (
-    <View style={[common.card, styles.summary]}>
+    <View style={styles.summary}>
       <View style={styles.row}>
-        <Text accessibilityRole="header" style={styles.weekTitle}>This week</Text>
+        <Text accessibilityRole="header" style={common.heading}>This week</Text>
         <Text style={common.muted}>{displayDate(week.start)} – {displayDate(week.end)}</Text>
       </View>
-      <View style={styles.summaryTotal}>
-        <Text style={styles.weekTotal}>{summary ? formatMinutes(summary.workedMinutes) : '—'}</Text>
-        {summary ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{summary.count === 1 ? '1 entry' : `${summary.count} entries`}</Text>
+      <View style={[styles.metrics, stackMetrics && styles.stacked]}>
+        <View style={[styles.metric, !stackMetrics && styles.metricColumn]}>
+          <View style={styles.metricHeading}>
+            <Text style={styles.metricLabel}>Worked time</Text>
+            <TimeIcon kind="clock" color={colors.muted} />
           </View>
-        ) : null}
+          <Text style={styles.metricValue}>{summary ? formatMinutes(summary.workedMinutes) : '—'}</Text>
+        </View>
+        <View style={[styles.metric, !stackMetrics && styles.metricColumn]}>
+          <View style={styles.metricHeading}>
+            <Text style={styles.metricLabel}>Submitted shifts</Text>
+            <TimeIcon kind="calendar" color={colors.muted} />
+          </View>
+          <Text style={styles.metricValue}>{summary?.count ?? '—'}</Text>
+        </View>
       </View>
     </View>
   );
 }
 
 export function EntryRow({ item }: { item: TimesheetEntry }) {
+  const { common, scheme } = useTheme();
+  const styles = overviewStyles[scheme];
   return (
     <View style={[common.card, styles.entry]}>
       <View style={styles.row}>
@@ -61,8 +76,8 @@ export function EntryRow({ item }: { item: TimesheetEntry }) {
   );
 }
 
-const styles = StyleSheet.create({
-  summary: { padding: 18, gap: 12 },
+const overviewStyles = createThemedStyles(colors => StyleSheet.create({
+  summary: { gap: 12 },
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -70,18 +85,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  summaryTotal: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  metrics: { flexDirection: 'row', gap: 12 },
+  stacked: { flexDirection: 'column' },
+  metricColumn: { flex: 1, minWidth: 0 },
+  metric: {
     gap: 8,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    backgroundColor: colors.inset,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    padding: 16,
   },
-  weekTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  weekTotal: { color: colors.primary, fontSize: 34, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  metricHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
+  metricValue: { color: colors.text, fontSize: 30, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  metricLabel: { color: colors.text, flexShrink: 1, fontSize: 13, fontWeight: '700' },
   badge: {
     backgroundColor: colors.tint,
     paddingHorizontal: 10,
@@ -91,8 +107,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   badgeText: { color: colors.primary, fontSize: 13, fontWeight: '600' },
-  entry: { gap: 7 },
-  entryDate: { color: colors.text, fontSize: 16, fontWeight: '600', flexShrink: 1 },
+  entry: { gap: 8 },
+  entryDate: { color: colors.text, fontSize: 16, fontWeight: '700', flexShrink: 1 },
   entryTotal: { color: colors.primary, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
   note: { color: colors.text, fontSize: 14, paddingTop: 4 },
-});
+}));

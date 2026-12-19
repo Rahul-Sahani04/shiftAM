@@ -13,24 +13,27 @@ import {
 
 import {
   formatLocalDate,
-  formatMinutes,
   type TimesheetDraft,
   type TimesheetEntry,
   validateDraft,
 } from '../domain/timesheet';
-import { colors, common } from '../theme';
+import { createThemedStyles, useTheme } from '../theme';
 import { DateTimeField } from './DateTimeField';
+import { ShiftPreview } from './ShiftPreview';
 
 type Props = {
   canSubmit: boolean;
   onSave: (entry: Omit<TimesheetEntry, 'id' | 'status' | 'createdAt'>) => Promise<void>;
+  onDialDragChange: (dragging: boolean) => void;
 };
 
 function newDraft(): TimesheetDraft {
   return { date: formatLocalDate(new Date()), startTime: '', endTime: '', breakMinutes: '0', note: '' };
 }
 
-export function TimesheetForm({ canSubmit, onSave }: Props) {
+export function TimesheetForm({ canSubmit, onSave, onDialDragChange }: Props) {
+  const { common, scheme } = useTheme();
+  const styles = formStyles[scheme];
   const [draft, setDraft] = useState(newDraft);
   const [attempted, setAttempted] = useState(false);
   const [breakBlurred, setBreakBlurred] = useState(false);
@@ -40,8 +43,10 @@ export function TimesheetForm({ canSubmit, onSave }: Props) {
   const lastSavedDraft = useRef<TimesheetDraft | null>(null);
   const { width, fontScale } = useWindowDimensions();
   const stackTimeFields = width < 360 || fontScale > 1.25;
+  const compactDial = width < 320 || fontScale > 1.25;
 
   const result = validateDraft(draft);
+  const firstError = Object.values(result.errors)[0];
   const breakError = attempted || breakBlurred ? result.errors.breakMinutes : undefined;
   const endError = attempted || draft.endTime ? result.errors.endTime : undefined;
   const buttonDisabled = !canSubmit || saving;
@@ -57,7 +62,6 @@ export function TimesheetForm({ canSubmit, onSave }: Props) {
     Keyboard.dismiss();
     setAttempted(true);
     if (result.workedMinutes === null) {
-      const firstError = Object.values(result.errors)[0];
       if (firstError) AccessibilityInfo.announceForAccessibility(firstError);
       return;
     }
@@ -96,9 +100,9 @@ export function TimesheetForm({ canSubmit, onSave }: Props) {
   }
 
   return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={common.heading}>New entry</Text>
-      <View style={[common.card, styles.card]}>
+    <View style={[common.card, styles.card]}>
+      <View style={styles.formHeader}>
+        <Text accessibilityRole="header" style={common.heading}>New entry</Text>
         <DateTimeField
           label="Work date"
           mode="date"
@@ -106,6 +110,17 @@ export function TimesheetForm({ canSubmit, onSave }: Props) {
           error={attempted ? result.errors.date : undefined}
           disabled={saving}
           onChange={value => change('date', value)}
+        />
+      </View>
+      <View style={styles.formBody}>
+        <ShiftPreview
+          key={compactDial ? 'compact' : 'dial'}
+          draft={draft}
+          workedMinutes={result.workedMinutes}
+          compact={compactDial}
+          disabled={saving}
+          onChange={change}
+          onDragChange={onDialDragChange}
         />
         <View style={[styles.timeFields, stackTimeFields && styles.stacked]}>
           <View style={!stackTimeFields && styles.timeField}>
@@ -137,6 +152,7 @@ export function TimesheetForm({ canSubmit, onSave }: Props) {
             accessibilityHint={breakError ?? 'Use 0 if you had no break.'}
             editable={!saving}
             inputMode="numeric"
+            keyboardAppearance={scheme}
             returnKeyType="done"
             value={draft.breakMinutes}
             onChangeText={value => change('breakMinutes', value)}
@@ -153,18 +169,14 @@ export function TimesheetForm({ canSubmit, onSave }: Props) {
             accessibilityLabel="Note (optional)"
             editable={!saving}
             multiline
+            keyboardAppearance={scheme}
             value={draft.note}
             onChangeText={value => change('note', value)}
             style={[common.field, styles.input, styles.note]}
           />
         </View>
 
-        <View style={styles.preview}>
-          <Text style={common.label}>Worked time</Text>
-          <Text accessibilityLiveRegion="polite" style={styles.duration}>
-            {result.workedMinutes === null ? '—' : formatMinutes(result.workedMinutes)}
-          </Text>
-        </View>
+        {attempted && firstError ? <Text style={common.error}>{firstError}</Text> : null}
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: buttonDisabled, busy: saving }}
@@ -193,39 +205,30 @@ export function TimesheetForm({ canSubmit, onSave }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  section: { gap: 10 },
-  card: { gap: 14 },
+const formStyles = createThemedStyles(colors => StyleSheet.create({
+  card: { gap: 16, borderRadius: 28 },
+  formHeader: {
+    gap: 12,
+  },
+  formBody: { gap: 16 },
   timeFields: { flexDirection: 'row', gap: 12 },
   timeField: { flex: 1 },
   stacked: { flexDirection: 'column' },
   inputGroup: { gap: 6 },
   input: { color: colors.text, fontSize: 16 },
-  note: { minHeight: 56, textAlignVertical: 'top' },
-  preview: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: colors.tint,
-    borderRadius: 12,
-    borderCurve: 'continuous',
-    padding: 12,
-    gap: 8,
-  },
-  duration: { color: colors.primary, fontSize: 19, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  note: { minHeight: 72, textAlignVertical: 'top' },
   button: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
+    borderRadius: 28,
     borderCurve: 'continuous',
-    minHeight: 50,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 12,
   },
-  pressed: { backgroundColor: '#10583F' },
+  pressed: { backgroundColor: colors.primaryPressed },
   disabled: { backgroundColor: colors.disabled },
-  buttonText: { color: colors.surface, fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  buttonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   disabledText: { color: colors.text },
   confirmation: { color: colors.primary, fontSize: 14, fontWeight: '600' },
-});
+}));

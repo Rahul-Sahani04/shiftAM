@@ -71,7 +71,7 @@ export function displayDate(value: string, full = false): string {
   return date ? (full ? fullDate : shortDate).format(date) : value;
 }
 
-function timeInMinutes(value: string): number | null {
+export function timeInMinutes(value: string): number | null {
   if (value.length !== 5 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
   const [hours, minutes] = value.split(':').map(Number);
   return hours * 60 + minutes;

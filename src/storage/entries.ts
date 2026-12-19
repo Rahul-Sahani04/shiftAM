@@ -1,6 +1,7 @@
 import { validateDraft, type TimesheetEntry } from '../domain/timesheet.ts';
 
-const STORAGE_KEY = 'shiftlog:entries:v1';
+const STORAGE_KEY = 'shiftam:entries:v1';
+const LEGACY_STORAGE_KEY = 'shiftlog:entries:v1';
 
 type EntriesStorage = {
   multiGet(keys: string[]): Promise<readonly (readonly [string, string | null])[]>;
@@ -46,9 +47,12 @@ function isEntry(value: unknown): value is TimesheetEntry {
 
 export async function loadEntries(storage: Pick<EntriesStorage, 'multiGet'>): Promise<TimesheetEntry[]> {
   // Native getItem returns null for both a missing key and a stored empty string.
-  const [row] = await storage.multiGet([STORAGE_KEY]);
-  if (!row) throw new InvalidEntriesError();
-  const [, stored] = row;
+  const values = new Map(await storage.multiGet([STORAGE_KEY, LEGACY_STORAGE_KEY]));
+  const current = values.get(STORAGE_KEY);
+  const legacy = values.get(LEGACY_STORAGE_KEY);
+  if (current === undefined || legacy === undefined) throw new InvalidEntriesError();
+  // The next successful submission writes the complete history to the current key.
+  const stored = current ?? legacy;
   if (stored === null) return [];
 
   let entries: unknown;

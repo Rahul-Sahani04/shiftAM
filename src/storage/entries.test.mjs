@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadEntries, saveEntries } from './entries.ts';
 
-const storageKey = 'shiftlog:entries:v1';
+const storageKey = 'shiftam:entries:v1';
+const legacyStorageKey = 'shiftlog:entries:v1';
 const entry = {
   id: 'shift-1',
   date: '2026-12-19',
@@ -32,6 +33,30 @@ function memoryStorage() {
 
 test('a missing key loads as empty history', async () => {
   assert.deepEqual(await loadEntries(memoryStorage()), []);
+});
+
+test('loads earlier entries and writes them under the current key on the next submission', async () => {
+  const storage = memoryStorage();
+  const legacy = JSON.stringify([entry]);
+  await storage.setItem(legacyStorageKey, legacy);
+  const next = [{ ...entry, id: 'shift-2' }, ...await loadEntries(storage)];
+  await saveEntries(storage, next);
+  assert.deepEqual(await loadEntries(storage), next);
+  assert.deepEqual(await storage.multiGet([legacyStorageKey]), [[legacyStorageKey, legacy]]);
+});
+
+test('a current history takes precedence over earlier entries', async () => {
+  const storage = memoryStorage();
+  await storage.setItem(legacyStorageKey, JSON.stringify([entry]));
+  await saveEntries(storage, []);
+  assert.deepEqual(await loadEntries(storage), []);
+});
+
+test('an unreadable earlier history retains its data and reports an error', async () => {
+  const storage = memoryStorage();
+  await storage.setItem(legacyStorageKey, '[');
+  await assert.rejects(loadEntries(storage), { name: 'InvalidEntriesError' });
+  assert.deepEqual(await storage.multiGet([storageKey, legacyStorageKey]), [[storageKey, null], [legacyStorageKey, '[']]);
 });
 
 test('saves the complete array under the versioned key and loads it again', async () => {

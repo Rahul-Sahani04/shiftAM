@@ -4,7 +4,8 @@ import { Keyboard, Modal, Platform, Pressable, StyleSheet, Text, View } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { displayDate, formatLocalDate, parseLocalDate } from '../domain/timesheet';
-import { colors, common } from '../theme';
+import { createThemedStyles, useTheme } from '../theme';
+import { TimeIcon } from './TimeIcon';
 
 type Props = {
   label: string;
@@ -17,6 +18,8 @@ type Props = {
 };
 
 export function DateTimeField({ label, mode, value, onChange, suggestedTime = '09:00', error, disabled }: Props) {
+  const { colors, common, scheme } = useTheme();
+  const styles = fieldStyles[scheme];
   const [selection, setSelection] = useState<Date | null>(null);
   const workDate = mode === 'date' ? parseLocalDate(value) : null;
   const displayValue = mode === 'date' ? displayDate(value, true) : value;
@@ -71,7 +74,7 @@ export function DateTimeField({ label, mode, value, onChange, suggestedTime = '0
         <Text style={[styles.value, !displayValue && common.muted]}>
           {displayValue || placeholder}
         </Text>
-        <Text accessible={false} importantForAccessibility="no" style={common.muted}>⌄</Text>
+        <TimeIcon kind={mode === 'date' ? 'calendar' : 'clock'} color={colors.muted} />
       </Pressable>
       {error ? <Text style={common.error} accessibilityLiveRegion="polite">{error}</Text> : null}
 
@@ -83,6 +86,7 @@ export function DateTimeField({ label, mode, value, onChange, suggestedTime = '0
               <DateTimePicker
                 accessibilityLabel={label}
                 display="spinner"
+                themeVariant={scheme}
                 mode={mode}
                 value={selection}
                 onValueChange={(_event, selected) => setSelection(selected)}
@@ -111,12 +115,12 @@ export function DateTimeField({ label, mode, value, onChange, suggestedTime = '0
   );
 }
 
-const styles = StyleSheet.create({
+const fieldStyles = createThemedStyles(colors => StyleSheet.create({
   group: { gap: 6 },
   control: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   value: { flexShrink: 1, color: colors.text, fontSize: 16 },
   pressed: { backgroundColor: colors.pressed },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#172B2466', padding: 16 },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim, padding: 16 },
   sheet: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: 8 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8 },
   action: {
@@ -129,4 +133,4 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   actionText: { color: colors.primary, fontSize: 16, fontWeight: '700' },
-});
+}));
