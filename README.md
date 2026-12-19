@@ -2,6 +2,8 @@
 
 shiftAM is an offline timesheet app for iOS and Android built with Expo SDK 58, React Native, and TypeScript. Log a shift, see your paid time after breaks, and track your weekly hours.
 
+<img src="screenshots/Screen1.png" alt="shiftAM in light mode, showing the weekly summary and a shift selected on the 24-hour dial" width="320">
+
 ## Run on your phone
 
 Use Node.js 24.3 or later in the Node 24 release line and an Expo Go build that supports SDK 58.
