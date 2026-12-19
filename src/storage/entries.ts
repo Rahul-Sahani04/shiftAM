@@ -3,7 +3,7 @@ import { validateDraft, type TimesheetEntry } from '../domain/timesheet.ts';
 const STORAGE_KEY = 'shiftlog:entries:v1';
 
 type EntriesStorage = {
-  getItem(key: string): Promise<string | null>;
+  multiGet(keys: string[]): Promise<readonly (readonly [string, string | null])[]>;
   setItem(key: string, value: string): Promise<void>;
 };
 
@@ -44,8 +44,11 @@ function isEntry(value: unknown): value is TimesheetEntry {
   return result.workedMinutes !== null && entry.workedMinutes === result.workedMinutes;
 }
 
-export async function loadEntries(storage: Pick<EntriesStorage, 'getItem'>): Promise<TimesheetEntry[]> {
-  const stored = await storage.getItem(STORAGE_KEY);
+export async function loadEntries(storage: Pick<EntriesStorage, 'multiGet'>): Promise<TimesheetEntry[]> {
+  // Native getItem returns null for both a missing key and a stored empty string.
+  const [row] = await storage.multiGet([STORAGE_KEY]);
+  if (!row) throw new InvalidEntriesError();
+  const [, stored] = row;
   if (stored === null) return [];
 
   let entries: unknown;

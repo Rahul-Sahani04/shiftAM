@@ -33,16 +33,42 @@ export function formatLocalDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function parseLocalDate(value: string): Date | null {
+function parseCalendarDate(value: string): Date | null {
   if (value.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
 
   const [year, month, day] = value.split('-').map(Number);
   if (year === 0) return null;
 
-  // Noon avoids common DST transitions. setFullYear also handles years below 100.
+  // A saved calendar day must remain valid even in a timezone that skipped it.
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+    ? date
+    : null;
+}
+
+export function parseLocalDate(value: string): Date | null {
+  const calendar = parseCalendarDate(value);
+  if (!calendar) return null;
+
+  // Use local noon when supplying a date to the native picker.
   const date = new Date(2000, 0, 1, 12);
-  date.setFullYear(year, month - 1, day);
+  date.setFullYear(calendar.getUTCFullYear(), calendar.getUTCMonth(), calendar.getUTCDate());
   return formatLocalDate(date) === value ? date : null;
+}
+
+const shortDate = new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', month: 'short', day: 'numeric' });
+const fullDate = new Intl.DateTimeFormat(undefined, {
+  timeZone: 'UTC',
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+export function displayDate(value: string, full = false): string {
+  const date = parseCalendarDate(value);
+  return date ? (full ? fullDate : shortDate).format(date) : value;
 }
 
 function timeInMinutes(value: string): number | null {
@@ -55,7 +81,7 @@ export function validateDraft(draft: TimesheetDraft): Validation {
   const errors: FieldErrors = {};
   if (!draft.date) {
     errors.date = 'Choose a work date.';
-  } else if (!parseLocalDate(draft.date)) {
+  } else if (!parseCalendarDate(draft.date)) {
     errors.date = 'Choose a valid work date.';
   }
 

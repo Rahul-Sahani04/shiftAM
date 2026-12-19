@@ -37,6 +37,7 @@ export function TimesheetForm({ canSubmit, onSave }: Props) {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null);
   const pendingSave = useRef(false);
+  const lastSavedDraft = useRef<TimesheetDraft | null>(null);
   const { width, fontScale } = useWindowDimensions();
   const stackTimeFields = width < 360 || fontScale > 1.25;
 
@@ -51,7 +52,7 @@ export function TimesheetForm({ canSubmit, onSave }: Props) {
   }
 
   async function submit() {
-    if (!canSubmit || pendingSave.current) return;
+    if (!canSubmit || pendingSave.current || lastSavedDraft.current === draft) return;
 
     Keyboard.dismiss();
     setAttempted(true);
@@ -75,6 +76,8 @@ export function TimesheetForm({ canSubmit, onSave }: Props) {
         workedMinutes: result.workedMinutes,
         note: note || undefined,
       });
+      // The previous press handler can still run until React renders the reset form.
+      lastSavedDraft.current = draft;
       setDraft(newDraft());
       setAttempted(false);
       setBreakBlurred(false);

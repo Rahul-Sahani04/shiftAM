@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   currentWeek,
+  displayDate,
   formatLocalDate,
   formatMinutes,
   parseLocalDate,
@@ -74,6 +75,20 @@ test('round-trips a valid leap day in the local calendar', () => {
   assert.ok(date);
   assert.equal(date.getDate(), 29);
   assert.equal(formatLocalDate(date), '2024-02-29');
+});
+
+test('keeps a date-only label on the same day after changing timezones', () => {
+  const oldTimezone = process.env.TZ;
+  try {
+    process.env.TZ = 'Pacific/Honolulu';
+    const before = displayDate('2026-12-19', true);
+    process.env.TZ = 'Pacific/Kiritimati';
+    assert.equal(displayDate('2026-12-19', true), before);
+    assert.notEqual(displayDate('2026-12-18', true), before);
+  } finally {
+    if (oldTimezone === undefined) delete process.env.TZ;
+    else process.env.TZ = oldTimezone;
+  }
 });
 
 test('formats whole hours, partial hours and minutes', () => {

@@ -39,15 +39,3 @@ export const common = StyleSheet.create({
   invalidField: { borderColor: colors.error },
   error: { color: colors.error, fontSize: 14 },
 });
-
-const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-const fullDate = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-});
-
-export function displayDate(date: Date, full = false): string {
-  return (full ? fullDate : shortDate).format(date);
-}

@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Keyboard, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatLocalDate, parseLocalDate } from '../domain/timesheet';
-import { colors, common, displayDate } from '../theme';
+import { displayDate, formatLocalDate, parseLocalDate } from '../domain/timesheet';
+import { colors, common } from '../theme';
 
 type Props = {
   label: string;
@@ -19,7 +19,7 @@ type Props = {
 export function DateTimeField({ label, mode, value, onChange, suggestedTime = '09:00', error, disabled }: Props) {
   const [selection, setSelection] = useState<Date | null>(null);
   const workDate = mode === 'date' ? parseLocalDate(value) : null;
-  const displayValue = workDate ? displayDate(workDate, true) : value;
+  const displayValue = mode === 'date' ? displayDate(value, true) : value;
   const placeholder = mode === 'date' ? 'Select date' : 'Select time';
 
   function confirm(selected: Date) {

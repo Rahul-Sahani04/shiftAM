@@ -37,6 +37,6 @@ npx tsc --noEmit
 npm run lint
 ```
 
-The 41 automated tests cover the calculation rules, week boundaries, and storage serialization and errors using an in-memory adapter. Metro bundle export has passed for iOS and Android. Native picker behavior, keyboard and screen-reader usability, rapid taps, and persistence across an app restart still need a device check.
+The automated tests cover calculation rules, week boundaries, and storage serialization and errors using an in-memory adapter. Metro bundle export has passed for iOS and Android. Native picker behavior, keyboard and screen-reader usability, rapid taps, and persistence across an app restart still need a device check.
 
 For a quick device check, submit a shift for this week from `09:00` to `17:30` with a `30`-minute break. Confirm the preview and submitted row both show `8h`. Force-close and reopen the app to check that the entry and the weekly total persist. Then try a reversed time range and a blank break to check the field errors.

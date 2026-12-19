@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 
-import { currentWeek, formatMinutes, parseLocalDate, summarizeWeek, type TimesheetEntry } from '../domain/timesheet';
-import { colors, common, displayDate } from '../theme';
+import { currentWeek, displayDate, formatMinutes, summarizeWeek, type TimesheetEntry } from '../domain/timesheet';
+import { colors, common } from '../theme';
 
 export function WeekSummary({ entries }: { entries: TimesheetEntry[] | null }) {
   const [week, setWeek] = useState(() => currentWeek(new Date()));
@@ -23,17 +23,13 @@ export function WeekSummary({ entries }: { entries: TimesheetEntry[] | null }) {
     };
   }, []);
 
-  const start = parseLocalDate(week.start);
-  const end = parseLocalDate(week.end);
   const summary = entries ? summarizeWeek(entries, week) : null;
 
   return (
     <View style={[common.card, styles.summary]}>
       <View style={styles.row}>
         <Text accessibilityRole="header" style={styles.weekTitle}>This week</Text>
-        {start && end ? (
-          <Text style={common.muted}>{displayDate(start)} – {displayDate(end)}</Text>
-        ) : null}
+        <Text style={common.muted}>{displayDate(week.start)} – {displayDate(week.end)}</Text>
       </View>
       <View style={styles.summaryTotal}>
         <Text style={styles.weekTotal}>{summary ? formatMinutes(summary.workedMinutes) : '—'}</Text>
@@ -48,12 +44,10 @@ export function WeekSummary({ entries }: { entries: TimesheetEntry[] | null }) {
 }
 
 export function EntryRow({ item }: { item: TimesheetEntry }) {
-  const date = parseLocalDate(item.date);
-
   return (
     <View style={[common.card, styles.entry]}>
       <View style={styles.row}>
-        <Text style={styles.entryDate}>{date ? displayDate(date, true) : item.date}</Text>
+        <Text style={styles.entryDate}>{displayDate(item.date, true)}</Text>
         <Text style={styles.entryTotal}>{formatMinutes(item.workedMinutes)}</Text>
       </View>
       <View style={styles.row}>
