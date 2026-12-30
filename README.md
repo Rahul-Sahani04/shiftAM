@@ -4,7 +4,7 @@ shiftAM is an offline timesheet app for iOS and Android built with Expo SDK 58, 
 
 <img src="screenshots/Screen1.png" alt="shiftAM in light mode, showing the weekly summary and a shift selected on the 24-hour dial" width="320">
 
-[Watch the one-minute app demo](screenshots/ScreenRecording.mp4)
+[Watch the one-minute app demo](screenshots/ScreenRecording.webm)
 
 ## Run on your phone
 
